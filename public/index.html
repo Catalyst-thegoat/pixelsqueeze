@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelSqueeze 🗜️ - Smart Image Compression</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 400: '#f472b6', 500: '#ec4899', 600: '#db2777' }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'slide-up': 'slideUp 0.5s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        slideUp: { '0%': { opacity: '0', transform: 'translateY(20px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #0a0a0f 100%); }
+        .glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); }
+        .gradient-text { background: linear-gradient(135deg, #f472b6, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .btn-primary { background: linear-gradient(135deg, #f472b6, #db2777); transition: all 0.3s; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(244, 114, 182, 0.3); }
+        .drop-zone { border: 2px dashed rgba(244, 114, 182, 0.3); transition: all 0.3s; }
+        .drop-zone:hover, .drop-zone.dragover { border-color: #f472b6; background: rgba(244, 114, 182, 0.1); }
+        .progress-ring { background: conic-gradient(var(--color) var(--progress), rgba(255,255,255,0.1) 0); }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen text-white">
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-1/4 -left-20 w-72 h-72 bg-brand-500/20 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-1/4 -right-20 w-72 h-72 bg-brand-500/10 rounded-full blur-3xl"></div>
+    </div>
+    
+    <div class="relative z-10">
+        <header class="py-8 px-6">
+            <nav class="max-w-4xl mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl">🗜️</span>
+                    <span class="text-xl font-bold gradient-text">PixelSqueeze</span>
+                </div>
+                <div class="flex items-center gap-4 text-sm text-gray-400">
+                    <span>Free • Fast • Secure</span>
+                </div>
+            </nav>
+        </header>
+        
+        <main class="px-6 py-16">
+            <div class="max-w-2xl mx-auto text-center mb-12">
+                <h1 class="text-5xl font-bold mb-4">
+                    <span class="gradient-text">Compress images</span><br>without quality loss
+                </h1>
+                <p class="text-gray-400">Reduce file size by up to 90% while maintaining quality.</p>
+            </div>
+            
+            <div class="glass rounded-3xl p-8 mb-8 max-w-2xl mx-auto">
+                <div id="dropZone" class="drop-zone rounded-2xl p-12 text-center cursor-pointer">
+                    <div class="text-6xl mb-4">📁</div>
+                    <p class="text-lg font-medium mb-2">Drag & drop images here</p>
+                    <p class="text-gray-400 text-sm mb-4">or click to browse</p>
+                    <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+                    <button onclick="document.getElementById('fileInput').click()" class="btn-primary px-6 py-2 rounded-xl text-sm">Choose Files</button>
+                </div>
+            </div>
+            
+            <div id="compressionOptions" class="hidden glass rounded-3xl p-6 mb-8 max-w-2xl mx-auto">
+                <h3 class="font-semibold mb-4">Compression Level</h3>
+                <div class="flex gap-4 mb-6">
+                    <button onclick="setQuality(0.9)" class="quality-btn flex-1 py-3 rounded-xl bg-white/5 hover:bg-brand-500/20 transition text-sm" data-quality="0.9">
+                        <div class="font-semibold">Low</div>
+                        <div class="text-xs text-gray-500">Min 90% quality</div>
+                    </button>
+                    <button onclick="setQuality(0.7)" class="quality-btn flex-1 py-3 rounded-xl bg-white/5 hover:bg-brand-500/20 transition text-sm" data-quality="0.7">
+                        <div class="font-semibold">Medium</div>
+                        <div class="text-xs text-gray-500">Balanced (default)</div>
+                    </button>
+                    <button onclick="setQuality(0.5)" class="quality-btn flex-1 py-3 rounded-xl bg-white/5 hover:bg-brand-500/20 transition text-sm" data-quality="0.5">
+                        <div class="font-semibold">High</div>
+                        <div class="text-xs text-gray-500">Max compression</div>
+                    </button>
+                </div>
+                <button onclick="compressImages()" class="btn-primary w-full py-4 rounded-2xl font-semibold">🗜️ Compress Now</button>
+            </div>
+            
+            <div id="results" class="hidden glass rounded-3xl p-6 mb-8 max-w-2xl mx-auto">
+                <h3 class="font-semibold mb-4">📊 Compression Results</h3>
+                <div id="resultsList" class="space-y-4"></div>
+                <button onclick="downloadAll()" class="btn-primary w-full py-4 rounded-2xl font-semibold mt-6">⬇️ Download All</button>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto mt-16">
+                <div class="glass rounded-2xl p-6 text-center">
+                    <div class="text-4xl mb-3">⚡️</div>
+                    <h3 class="font-semibold mb-1">Fast</h3>
+                    <p class="text-gray-500 text-sm">Compress in seconds</p>
+                </div>
+                <div class="glass rounded-2xl p-6 text-center">
+                    <div class="text-4xl mb-3">🔒</div>
+                    <h3 class="font-semibold mb-1">Secure</h3>
+                    <p class="text-gray-500 text-sm">Files stay on your device</p>
+                </div>
+                <div class="glass rounded-2xl p-6 text-center">
+                    <div class="text-4xl mb-3">💯</div>
+                    <h3 class="font-semibold mb-1">Quality</h3>
+                    <p class="text-gray-500 text-sm">Smart compression</p>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="py-6 px-6 border-t border-white/5 text-center">
+            <p class="text-gray-500 text-sm">© 2024 PixelSqueeze. Built by Catalyst ⚡️</p>
+        </footer>
+    </div>
+    
+    <script>
+        let files = [];
+        let quality = 0.7;
+        let compressedFiles = [];
+        
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+        
+        function handleFiles(fileList) {
+            files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+            if (files.length === 0) {
+                alert('Please select image files');
+                return;
+            }
+            document.getElementById('compressionOptions').classList.remove('hidden');
+        }
+        
+        function setQuality(q) {
+            quality = q;
+            document.querySelectorAll('.quality-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-500/30', 'border-brand-500');
+                if (parseFloat(btn.dataset.quality) === q) {
+                    btn.classList.add('bg-brand-500/30', 'border-brand-500');
+                }
+            });
+        }
+        
+        function compressImages() {
+            const resultsDiv = document.getElementById('results');
+            const resultsList = document.getElementById('resultsList');
+            resultsList.innerHTML = '';
+            compressedFiles = [];
+            
+            let processed = 0;
+            
+            files.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        ctx.drawImage(img, 0, 0);
+                        
+                        canvas.toBlob((blob) => {
+                            const originalSize = file.size;
+                            const compressedSize = blob.size;
+                            const savings = Math.round((1 - compressedSize / originalSize) * 100);
+                            
+                            const result = {
+                                name: file.name,
+                                original: originalSize,
+                                compressed: compressedSize,
+                                savings: savings,
+                                blob: blob,
+                                url: URL.createObjectURL(blob)
+                            };
+                            
+                            compressedFiles[index] = result;
+                            
+                            const div = document.createElement('div');
+                            div.className = 'flex items-center gap-4 bg-white/5 rounded-xl p-4';
+                            div.innerHTML = `
+                                <img src="${result.url}" class="w-16 h-16 object-cover rounded-lg">
+                                <div class="flex-1 min-w-0">
+                                    <div class="font-medium truncate">${result.name}</div>
+                                    <div class="text-sm text-gray-400">${formatSize(result.original)} → ${formatSize(result.compressed)}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-lg font-bold text-green-400">-${result.savings}%</div>
+                                    <button onclick="downloadOne(${index})" class="text-xs text-brand-400 hover:text-brand-300">Download</button>
+                                </div>
+                            `;
+                            resultsList.appendChild(div);
+                            
+                            processed++;
+                            if (processed === files.length) {
+                                resultsDiv.classList.remove('hidden');
+                            }
+                        }, 'image/jpeg', quality);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+        
+        function downloadOne(index) {
+            const file = compressedFiles[index];
+            const a = document.createElement('a');
+            a.href = file.url;
+            a.download = 'compressed_' + file.name.replace(/\.[^.]+$/, '.jpg');
+            a.click();
+        }
+        
+        function downloadAll() {
+            compressedFiles.forEach((file, i) => {
+                setTimeout(() => downloadOne(i), i * 200);
+            });
+        }
+        
+        // Initialize
+        setQuality(0.7);
+    </script>
+</body>
+</html>
